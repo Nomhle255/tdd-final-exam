@@ -1,20 +1,37 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
 
 const SCOOP_PRICE = 2.5;
 const TOPPING_PRICE = 1.0;
-const TOPPINGS = ['Sprinkles', 'Nuts', 'Cherry', 'Whipped Cream'];
 
-function OrderEntry() {
-  const navigate = useNavigate();
-
-  const [scoops, setScoops] = useState({
-    chocolate: 0,
-    vanilla: 0,
-    strawberry: 0
-  });
-
+function OrderEntry({ setOrderPhase, setOrderData }) {
+  const [scoops, setScoops] = useState({});
+  const [toppings, setToppings] = useState([]);
   const [selectedToppings, setSelectedToppings] = useState([]);
+  const [availableScoops, setAvailableScoops] = useState([]);
+  const [availableToppings, setAvailableToppings] = useState([]);
+
+  // Fetch scoop options
+  useEffect(() => {
+    fetch("http://localhost:3030/scoops")
+      .then(res => res.json())
+      .then(data => {
+        const initialScoops = {};
+        data.forEach(({ name }) => {
+          initialScoops[name.toLowerCase()] = 0;
+        });
+        setScoops(initialScoops);
+        setAvailableScoops(data);
+      });
+  }, []);
+
+  // Fetch topping options
+  useEffect(() => {
+    fetch("http://localhost:3030/toppings")
+      .then(res => res.json())
+      .then(data => {
+        setAvailableToppings(data);
+      });
+  }, []);
 
   const handleScoopChange = (flavor, value) => {
     setScoops(prev => ({
@@ -36,48 +53,58 @@ function OrderEntry() {
   const grandTotal = scoopTotal + toppingTotal;
 
   const handleOrder = () => {
-    navigate('/summary', {
-      state: {
-        scoops,
-        selectedToppings,
-        grandTotal
-      }
-    });
+    setOrderData({ scoops, selectedToppings, grandTotal });
+    setOrderPhase('summary');
   };
 
   return (
     <div style={{ padding: '2rem', fontFamily: 'Arial' }}>
-      <h1>🍦 Ice Cream Order</h1>
-
       <h2>Scoops (${SCOOP_PRICE.toFixed(2)} each)</h2>
-      {Object.keys(scoops).map(flavor => (
-        <div key={flavor}>
-          <label>
-            {flavor.charAt(0).toUpperCase() + flavor.slice(1)}:
-            <input
-              type="number"
-              min="0"
-              value={scoops[flavor]}
-              onChange={(e) => handleScoopChange(flavor, e.target.value)}
-              style={{ marginLeft: '0.5rem' }}
-            />
-          </label>
-        </div>
-      ))}
+      <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
+        {availableScoops.map(({ name, imagePath }) => {
+          const flavorKey = name.toLowerCase();
+          return (
+            <div key={name} style={{ textAlign: 'center' }}>
+              <img
+                src={imagePath}
+                alt={`${name} scoop`}
+                style={{ width: '100px', height: '100px', objectFit: 'cover' }}
+              />
+              <label>
+                {name}:
+                <input
+                  type="number"
+                  min="0"
+                  value={scoops[flavorKey] || 0}
+                  onChange={(e) => handleScoopChange(flavorKey, e.target.value)}
+                  style={{ marginLeft: '0.5rem', width: '60px' }}
+                />
+              </label>
+            </div>
+          );
+        })}
+      </div>
 
-      <h2>Toppings (${TOPPING_PRICE.toFixed(2)} each)</h2>
-      {TOPPINGS.map((name) => (
-        <div key={name}>
-          <label>
-            <input
-              type="checkbox"
-              checked={selectedToppings.includes(name)}
-              onChange={() => handleToppingChange(name)}
+      <h2 style={{ marginTop: '2rem' }}>Toppings (${TOPPING_PRICE.toFixed(2)} each)</h2>
+      <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
+        {availableToppings.map(({ name, imagePath }) => (
+          <div key={name} style={{ textAlign: 'center' }}>
+            <img
+              src={imagePath}
+              alt={`${name}`}
+              style={{ width: '100px', height: '100px', objectFit: 'cover' }}
             />
-            {` ${name}`}
-          </label>
-        </div>
-      ))}
+            <label>
+              <input
+                type="checkbox"
+                checked={selectedToppings.includes(name)}
+                onChange={() => handleToppingChange(name)}
+              />
+              {` ${name}`}
+            </label>
+          </div>
+        ))}
+      </div>
 
       <hr />
       <h2>Grand Total: ${grandTotal.toFixed(2)}</h2>

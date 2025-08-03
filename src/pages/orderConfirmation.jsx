@@ -1,23 +1,16 @@
-// src/OrderConfirmation.js
+// OrderConfirmation.js
 import React from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
 
-function OrderConfirmation() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { grandTotal } = location.state || {};
-
-  const handleStartNewOrder = () => {
-    navigate('/');
-  };
+function OrderConfirmation({ setOrderPhase }) {
+  const randomOrderNumber = Math.floor(Math.random() * 1000000);
 
   return (
     <div style={{ padding: '2rem', fontFamily: 'Arial' }}>
-      <h1>✅ Order Confirmed!</h1>
-      <p>Thank you for your order. 🎉</p>
-      <h2>Total Paid: ${grandTotal?.toFixed(2)}</h2>
+      <h1>Thank You!</h1>
+      <p>Your order number is <strong>{randomOrderNumber}</strong></p>
+      <p>We will prepare your delicious ice cream soon 😋</p>
 
-      <button onClick={handleStartNewOrder} style={{ marginTop: '1rem' }}>
+      <button onClick={() => setOrderPhase('entry')} style={{ marginTop: '1rem' }}>
         Start New Order
       </button>
     </div>

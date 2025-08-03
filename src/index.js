@@ -10,6 +10,12 @@ root.render(
     <App />
   </React.StrictMode>
 );
+if (process.env.NODE_ENV === 'development') {
+  const { worker } = require('./mock/browser');
+  worker.start();
+}
+
+//const root = ReactDOM.createRoot(document.getElementById('root'));
 
 // If you want to start measuring performance in your app, pass a function
 // to log results (for example: reportWebVitals(console.log))

@@ -1,68 +1,105 @@
-import {render, screen} from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import React from 'react';
+import { render, screen } from '@testing-library/react';
 import App from '../App';
+import userEvent from '@testing-library/user-event';
 
 describe('<App /> tests', () => {
   it('renders <App />', () => {
-    render(<App />);
+      render(<App />);
   });
-    //add ice cream scoops and toppings
-    it('adds scoops and toppings', async () => {
-        render(<App />);
-        const scoopButton = screen.getByRole('checkbox', { name: /add scoop/i });
-        const toppingButton = screen.getByRole('checkbox', { name: /add topping/i });
+  it('allows user to select scoops and toppings in OrderEntry and go to summary', async () => {
+    render(<App />);
 
-        await userEvent.click(scoopButton);
-        await userEvent.click(toppingButton);
-        // Check that the scoops and toppings are checked
-        expect(scoopButton).toBeChecked();
-        expect(toppingButton).toBeChecked();
-    });
-    //find and click order button
-    it('finds and clicks order button', async () => {
-        render(<App />);
-        const orderButton = screen.getByRole('button', { name: /order/i});
-        await userEvent.click(orderButton);
-    });
-    //check summary information based on order
-    it('checks summary information based on order', () => {
-        render(<App />);
-        const summaryHeading = screen.getByRole('heading', { name: /summary/i });
-        expect(summaryHeading).toBeInTheDocument();
-        
-        // Check that the scoops and toppings are displayed in the summary
-        const scoopSummary = screen.getByText(/scoops/i);
-        const toppingSummary = screen.getByText(/toppings/i);
-        expect(scoopSummary).toBeInTheDocument();
-        expect(toppingSummary).toBeInTheDocument();
-    });
-    //accept terms and conditions and click button to confirm order
-    it('accepts terms and conditions and confirms order', async () => {
-        render(<App />);
-        const termsCheckbox = await screen.getByRole('checkbox', { name: /i accept the terms and conditions/i });
-      //  expect(termsCheckbox).toBeInTheDocument();
-        await userEvent.click(termsCheckbox);
-        const confirmButton = await screen.findByRole('button', { name: /confirm/i });
-        await userEvent.click(confirmButton);
-    });
-    //confirm order number on confirmation page
-    it('confirms order number on confirmation page', () => {
-        render(<App />);
-        const orderNumber = screen.getByText(/order number/i);
-        expect(orderNumber).toBeInTheDocument();
-    });
-    //click"new" button on confirmation page
-    it('clicks "new" button on confirmation page', async () => {
-        render(<App />);
-        const newOrderButton = screen.getByRole('button', { name: /new/i });
-        await userEvent.click(newOrderButton);
-    });
-    //check that scoops and toppings are reset
-    it('checks that scoops and toppings are reset', () => {
-        render(<App />);
-        const scoopButton = screen.getByRole('checkbox', { name: /add scoop/i });
-        const toppingButton = screen.getByRole('checkbox', { name: /add topping/i });
-        expect(scoopButton).not.toBeChecked();
-        expect(toppingButton).not.toBeChecked();
-    });
+    const vanillaInput = screen.getByLabelText(/vanilla/i);
+    userEvent.clear(vanillaInput);
+    userEvent.type(vanillaInput, '2');
+
+    const sprinklesCheckbox = screen.getByLabelText(/sprinkles/i);
+    userEvent.click(sprinklesCheckbox);
+
+    const orderButton = screen.getByRole('button', { name: /order now/i });
+    userEvent.click(orderButton);
+
+    expect(screen.getByRole('heading', { name: /order summary/i })).toBeInTheDocument();
+  });
+
+  it('displays correct scoop and topping summary in OrderSummary', async () => {
+    render(<App />);
+
+    const chocolateInput = screen.getByLabelText(/chocolate/i);
+    userEvent.clear(chocolateInput);
+    userEvent.type(chocolateInput, '1');
+
+    const nutsCheckbox = screen.getByLabelText(/nuts/i);
+    userEvent.click(nutsCheckbox);
+
+    const orderButton = screen.getByRole('button', { name: /order now/i });
+    userEvent.click(orderButton);
+
+    expect(screen.getByText(/chocolate: 1/i)).toBeInTheDocument();
+    expect(screen.getByText(/nuts/i)).toBeInTheDocument();
+    expect(screen.getByText(/grand total/i)).toBeInTheDocument();
+  });
+
+  it('requires user to accept terms before confirming order', async () => {
+    render(<App />);
+
+    const vanillaInput = screen.getByLabelText(/vanilla/i);
+    userEvent.clear(vanillaInput);
+    userEvent.type(vanillaInput, '1');
+
+    const orderButton = screen.getByRole('button', { name: /order now/i });
+    userEvent.click(orderButton);
+
+    const confirmButton = screen.getByRole('button', { name: /confirm order/i });
+    expect(confirmButton).toBeDisabled();
+
+    const checkbox = screen.getByRole('checkbox', { name: /terms and conditions/i });
+    userEvent.click(checkbox);
+
+    expect(confirmButton).toBeEnabled();
+  });
+
+  it('shows confirmation page with order number after confirming', async () => {
+    render(<App />);
+
+    const strawberryInput = screen.getByLabelText(/strawberry/i);
+    userEvent.clear(strawberryInput);
+    userEvent.type(strawberryInput, '1');
+
+    const orderButton = screen.getByRole('button', { name: /order now/i });
+    userEvent.click(orderButton);
+
+    const checkbox = screen.getByRole('checkbox', { name: /terms and conditions/i });
+    userEvent.click(checkbox);
+
+    const confirmButton = screen.getByRole('button', { name: /confirm order/i });
+    userEvent.click(confirmButton);
+
+    expect(screen.getByRole('heading', { name: /thank you/i })).toBeInTheDocument();
+    expect(screen.getByText(/order number/i)).toBeInTheDocument();
+  });
+
+  it('navigates back to OrderEntry after clicking Start New Order', async () => {
+    render(<App />);
+
+    const vanillaInput = screen.getByLabelText(/vanilla/i);
+    userEvent.clear(vanillaInput);
+    userEvent.type(vanillaInput, '1');
+
+    const orderButton = screen.getByRole('button', { name: /order now/i });
+    userEvent.click(orderButton);
+
+    const checkbox = screen.getByRole('checkbox', { name: /terms and conditions/i });
+    userEvent.click(checkbox);
+
+    const confirmButton = screen.getByRole('button', { name: /confirm order/i });
+    userEvent.click(confirmButton);
+
+    const newOrderButton = screen.getByRole('button', { name: /start new order/i });
+    userEvent.click(newOrderButton);
+
+    expect(screen.getByRole('button', { name: /order now/i })).toBeInTheDocument();
+  });
+
 });

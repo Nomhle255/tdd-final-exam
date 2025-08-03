@@ -1,20 +1,11 @@
-// src/OrderSummary.js
 import React, { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
 
-function OrderSummary() {
-  const { state } = useLocation();
-  const navigate = useNavigate();
+function OrderSummary({ setOrderPhase, orderData }) {
   const [agreed, setAgreed] = useState(false);
-
-  const { scoops, selectedToppings, grandTotal } = state || {};
+  const { scoops, selectedToppings, grandTotal } = orderData;
 
   const handleConfirm = () => {
-    navigate('/confirmation', {
-      state: {
-        grandTotal
-      }
-    });
+    setOrderPhase('confirmation');
   };
 
   return (
